@@ -119,6 +119,26 @@ button,select{font:inherit;color:inherit}
 .row .chip.flag{background:var(--red);color:var(--white);border-color:var(--red)}
 .byeblock{border:1.5px dashed var(--line);border-radius:14px;padding:14px;color:var(--slate);font-weight:500}
 .filter{position:sticky;top:0;z-index:3;background:var(--white);padding:10px 0 4px}
+.gridwrap{margin-top:6px}
+.gridtitle{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 6px}
+.gridtitle b{font:900 20px/1 var(--cond);letter-spacing:.3px}
+.gridtitle span{font:500 11.5px var(--body);color:var(--slate)}
+.sgrid{width:100%;border-collapse:collapse;table-layout:fixed;font:500 10.5px/1.25 var(--body);letter-spacing:-.1px}
+.sgrid th,.sgrid td{border:1px solid var(--line);padding:4px 2px;vertical-align:middle}
+.sgrid thead th{background:var(--red);color:var(--white);font:900 15px/1 var(--cond);text-align:center;padding:5px 2px;border-color:var(--red)}
+.sgrid thead th:first-child{width:38px}
+.sgrid small{display:block;font:500 9.5px/1.2 var(--body);opacity:.85;margin-top:2px}
+.sgrid th.wk{background:var(--soft);font:900 16px/1 var(--cond);text-align:center}
+.sgrid th.wk small{color:var(--slate)}
+.sgrid td div{display:flex;align-items:center;gap:3px;white-space:nowrap;overflow:hidden}
+.sgrid td div+div{margin-top:3px}
+.sgrid td .dot{width:7px;height:7px;flex:none;margin:0}
+.sgrid td b{margin-left:auto}
+.sgrid td.mine{background:#fbd3d9}
+.sgrid td.po{text-align:center;color:var(--slate);font-weight:600}
+.sgrid tr.bye td{text-align:center;color:var(--slate);font-style:italic;background:var(--soft)}
+.filter.static{position:static}
+@media (max-width:400px){.sgrid{font-size:9.6px;letter-spacing:-.2px}.sgrid thead th:first-child{width:30px}.sgrid td div{gap:2px}.sgrid td .dot{width:6px;height:6px}.sgrid th,.sgrid td{padding:4px 1.5px}.sgrid th.wk{font-size:14px}.sgrid small{font-size:8.5px}}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:8px}
 .seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font:600 15px var(--body);color:var(--slate);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--white);color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -549,12 +569,34 @@ function home(){
   document.getElementById("dates").innerHTML=rows.map(([a,b])=>`<li class="${days(b)<0?"past":""}"><b>${esc(fmt(b,{weekday:"long",month:"long",day:"numeric"}))}</b><span>${a}</span></li>`).join("");
 }
 
+const GS={"TUSKcumseh Mighty Mammoths":"TUSK","Mountain Goats":"Mtn Goats"};
+function gridHtml(weeks){
+  const slots=["5:30 PM|A","5:30 PM|B","6:30 PM|A","6:30 PM|B","7:30 PM|A"];
+  const nm=n=>esc(GS[n]||n);
+  const lbl=w=>w.w==="Bye"?"Bye":w.w==="QF"?"QF":w.w==="SF/F"?"SF/F":w.w;
+  const cell=g=>{
+    if(!g)return `<td class="e"></td>`;
+    if(g.ty==="Playoff"){const t=g.rd==="Quarterfinal"?`${esc(g.h.replace("Seed ","#"))} v ${esc(g.a.replace("Seed ","#"))}`:esc(g.rd);return `<td class="po">${t}</td>`}
+    const mine=pick&&(g.h===pick||g.a===pick);
+    const sc=played(g)?[g.hs,g.as_]:["",""];
+    return `<td class="${mine?"mine":""}"><div>${dot(g.h)}${nm(g.h)}${sc[0]!==""?` <b>${sc[0]}</b>`:""}</div><div>${dot(g.a)}${nm(g.a)}${sc[1]!==""?` <b>${sc[1]}</b>`:""}</div></td>`;
+  };
+  const head=`<thead><tr><th>Wk</th>${slots.map(x=>{const[t,f]=x.split("|");return `<th>${t.replace(" PM","")}<small>Field ${f}</small></th>`}).join("")}</tr></thead>`;
+  const body=weeks.map(w=>{
+    const d=`<th class="wk">${lbl(w)}<small>${esc(fmt(w.d,{month:"short",day:"numeric"}))}</small></th>`;
+    if(w.g[0].ty==="Bye")return `<tr class="bye">${d}<td colspan="5">No games. March Break.</td></tr>`;
+    return `<tr>${d}${slots.map(x=>{const[t,f]=x.split("|");return cell(w.g.find(g=>g.t===t&&g.f===f))}).join("")}</tr>`;
+  }).join("");
+  return `<div class="gridwrap"><div class="gridtitle"><b>WTFL 2027 Schedule</b><span>Saturdays · home team on top</span></div><table class="sgrid">${head}<tbody>${body}</tbody></table></div>`;
+}
 let schedView="all";try{schedView=localStorage.getItem("wif-sched")||"all"}catch(err){}
 function sched(){
   const only=schedView==="team"&&!!pick;
   document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===schedView)));
   const weeks=[];games.forEach(g=>{const k=g.w+"|"+g.d;let w=weeks.find(x=>x.k===k);if(!w)weeks.push(w={k,w:g.w,d:g.d,g:[]});w.g.push(g)});
   const title=w=>w.w==="Bye"?"Bye week":w.w==="QF"?"Quarterfinals":w.w==="SF/F"?"Semis and final":`Week ${w.w}`;
+  document.querySelector("#v-schedule .filter").classList.toggle("static",schedView==="all");
+  if(schedView==="all"){document.getElementById("sched").innerHTML=gridHtml(weeks);return}
   document.getElementById("sched").innerHTML=weeks.map(w=>{
     const head=`<div class="wkh"><h3>${title(w)}</h3><span>${esc(fmt(w.d))}</span></div>`;
     if(w.g[0].ty==="Bye")return head+`<div class="byeblock">No games. March Break.</div>`;
