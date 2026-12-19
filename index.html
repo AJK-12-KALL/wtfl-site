@@ -623,7 +623,7 @@ function bracket(){
 function pickers(){
   document.querySelectorAll(".teamsel").forEach(s=>{
     const first="Choose your team";
-    s.innerHTML=`<option value="">${first}</option>`+[...names].sort((a,b)=>rank(a)-rank(b)).map(n=>`<option value="${esc(n)}"${n===pick?" selected":""}>${esc(n)}</option>`).join("");
+    s.innerHTML=`<option value="">${first}</option>`+[...names].sort((a,b)=>s.id==="pk2"&&(a==="The WU"||b==="The WU")?(a==="The WU")-(b==="The WU"):rank(a)-rank(b)).map(n=>`<option value="${esc(n)}"${n===pick?" selected":""}>${esc(n)}</option>`).join("");
     s.value=pick;
   });
 }
