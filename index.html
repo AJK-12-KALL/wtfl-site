@@ -629,7 +629,7 @@ function pickers(){
 }
 function renderAll(){pickers();home();sched();stand();bracket()}
 document.addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;schedView=b.dataset.v;try{localStorage.setItem("wif-sched",schedView)}catch(err){}sched();if(schedView==="team"&&!pick)document.getElementById("pk2").focus()});
-document.addEventListener("change",e=>{if(e.target.id==="pk2"&&e.target.value){schedView="team";try{localStorage.setItem("wif-sched","team")}catch(err){}}if(!e.target.classList.contains("teamsel"))return;pick=e.target.value;try{localStorage.setItem("wif-team",pick)}catch(err){}renderAll()});
+document.addEventListener("change",e=>{if(!e.target.classList.contains("teamsel"))return;pick=e.target.value;try{localStorage.setItem("wif-team",pick)}catch(err){}renderAll()});
 function route(){
   const v=(location.hash||"#home").slice(1),ok=["home","schedule","standings","playoffs","tipster","history","info"].includes(v)?v:"home";
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+ok));
