@@ -119,6 +119,9 @@ button,select{font:inherit;color:inherit}
 .row .chip.flag{background:var(--red);color:var(--white);border-color:var(--red)}
 .byeblock{border:1.5px dashed var(--line);border-radius:14px;padding:14px;color:var(--slate);font-weight:500}
 .filter{position:sticky;top:0;z-index:3;background:var(--white);padding:10px 0 4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:8px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;font:600 15px var(--body);color:var(--slate);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--white);color:var(--red);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 
 /* standings */
 .tbl{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
@@ -302,7 +305,7 @@ button,select{font:inherit;color:inherit}
 <section class="view" id="v-schedule">
   <div class="wrap">
     <div class="pagehead"><h2>Schedule</h2></div>
-    <div class="filter"><div class="picker light"><label for="pk2">Show</label><select id="pk2" class="teamsel"></select></div></div>
+    <div class="filter"><div class="seg" role="group" aria-label="Schedule view"><button type="button" data-v="all" aria-pressed="true">All games</button><button type="button" data-v="team" aria-pressed="false">One team</button></div><div class="picker light" id="pk2wrap"><label for="pk2">Team</label><select id="pk2" class="teamsel"></select></div></div>
     <div id="sched"></div>
   </div>
 </section>
@@ -546,13 +549,16 @@ function home(){
   document.getElementById("dates").innerHTML=rows.map(([a,b])=>`<li class="${days(b)<0?"past":""}"><b>${esc(fmt(b,{weekday:"long",month:"long",day:"numeric"}))}</b><span>${a}</span></li>`).join("");
 }
 
+let schedView="all";try{schedView=localStorage.getItem("wif-sched")||"all"}catch(err){}
 function sched(){
+  const only=schedView==="team"&&!!pick;
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===schedView)));
   const weeks=[];games.forEach(g=>{const k=g.w+"|"+g.d;let w=weeks.find(x=>x.k===k);if(!w)weeks.push(w={k,w:g.w,d:g.d,g:[]});w.g.push(g)});
   const title=w=>w.w==="Bye"?"Bye week":w.w==="QF"?"Quarterfinals":w.w==="SF/F"?"Semis and final":`Week ${w.w}`;
   document.getElementById("sched").innerHTML=weeks.map(w=>{
     const head=`<div class="wkh"><h3>${title(w)}</h3><span>${esc(fmt(w.d))}</span></div>`;
     if(w.g[0].ty==="Bye")return head+`<div class="byeblock">No games. March Break.</div>`;
-    const gs=w.g.filter(g=>!pick||g.h===pick||g.a===pick||g.ty==="Playoff");
+    const gs=w.g.filter(g=>!only||g.h===pick||g.a===pick||g.ty==="Playoff");
     if(!gs.length)return head+`<div class="byeblock">${esc(sh(pick))} has no game this week.</div>`;
     return head+`<div class="rows">`+gs.map(g=>rowHtml(g,pick)).join("")+`</div>`;
   }).join("");
@@ -574,13 +580,14 @@ function bracket(){
 
 function pickers(){
   document.querySelectorAll(".teamsel").forEach(s=>{
-    const first=s.id==="pk2"?"All teams":"Choose your team";
+    const first="Choose your team";
     s.innerHTML=`<option value="">${first}</option>`+[...names].sort((a,b)=>rank(a)-rank(b)).map(n=>`<option value="${esc(n)}"${n===pick?" selected":""}>${esc(n)}</option>`).join("");
     s.value=pick;
   });
 }
 function renderAll(){pickers();home();sched();stand();bracket()}
-document.addEventListener("change",e=>{if(!e.target.classList.contains("teamsel"))return;pick=e.target.value;try{localStorage.setItem("wif-team",pick)}catch(err){}renderAll()});
+document.addEventListener("click",e=>{const b=e.target.closest(".seg button");if(!b)return;schedView=b.dataset.v;try{localStorage.setItem("wif-sched",schedView)}catch(err){}sched();if(schedView==="team"&&!pick)document.getElementById("pk2").focus()});
+document.addEventListener("change",e=>{if(e.target.id==="pk2"&&e.target.value){schedView="team";try{localStorage.setItem("wif-sched","team")}catch(err){}}if(!e.target.classList.contains("teamsel"))return;pick=e.target.value;try{localStorage.setItem("wif-team",pick)}catch(err){}renderAll()});
 function route(){
   const v=(location.hash||"#home").slice(1),ok=["home","schedule","standings","playoffs","tipster","history","info"].includes(v)?v:"home";
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+ok));
